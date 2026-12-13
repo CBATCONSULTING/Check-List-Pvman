@@ -1119,7 +1119,7 @@ document.addEventListener("DOMContentLoaded", () => {
   <button class="ghost btn-small" id="btnMemo" type="button">Mémo</button>
   <button class="ghost btn-small" id="btnInfoSup" type="button">Info sup</button>
   <button class="ghost btn-small" id="btnMode" type="button">Mode 1 par 1</button>
-  <div class="pill">v2.75</div>
+  <div class="pill">v2.76</div>
   <div class="pill auth-user hidden" id="authUserLabel"></div>
   <button class="ghost btn-small hidden" id="logoutBtn" type="button">Déconnexion</button>
 </div>
@@ -3441,7 +3441,6 @@ function getMissingDeposeInputForRows(rows){
     for (const row of stepRows) {
         if (!row || !row.getAttribute) continue;
         const key = row.getAttribute("data-general");
-    if (["info_tableau_present","info_client_averti"].includes(key)) return getRadioValue("info_courant")!=="non";
         if (!key || !REQUIRED_DEPOSE_INPUTS[key]) continue;
         if (isGeneralRowHidden(row)) continue;
         if (getRadioValue(key) !== "oui") continue;
@@ -3543,6 +3542,7 @@ function syncGeneralConditionalRows(){
 function isGeneralRowHidden(row){
     if (!row || !row.hasAttribute("data-general")) return false;
     const key = row.getAttribute("data-general");
+    if (["info_tableau_present","info_client_averti"].includes(key)) return getRadioValue("info_courant")!=="non";
     if (key === "travaux_depose") return travauxEnCoursOui();
     if (row.hasAttribute("data-depose-child")) return travauxEnCoursOui() || !travauxDeposeOui();
     if (row.hasAttribute("data-depose-input-for")) {
@@ -5474,7 +5474,7 @@ applyAlternatingRows();
 
   function snapshotChecklist(){
     return {
-      version: "2.75",
+      version: "2.76",
       client: cleanName(clientInput?.value),
       savedAt: new Date().toISOString(),
       wizardIndex: (typeof wizardIndex !== "undefined" ? wizardIndex : 0),
@@ -5766,7 +5766,7 @@ applyAlternatingRows();
       const body = {
         fields: {
           schemaVersion: fieldInt(1),
-          formVersion: fieldString(payload.version || "2.75"),
+          formVersion: fieldString(payload.version || "2.76"),
           clientName: fieldString(payload.client || ""),
           clientId: fieldString(r.clientId || ""),
           appointmentId: fieldString(r.appointmentId || ""),

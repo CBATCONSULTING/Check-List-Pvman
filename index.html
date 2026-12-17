@@ -1051,6 +1051,8 @@
         .saved-checklist-purge .purge-danger:disabled{opacity:.45;cursor:not-allowed}
 
 /* V2.75 */
+/* V2.77 — lien pédagogique départ de pose */
+.pose-video-link{display:block;padding:12px 14px;border:1px solid #26965b;border-radius:10px;background:#163e2c;color:#8ce5a9;font-weight:800;text-decoration:none;line-height:1.4}.pose-video-link:hover,.pose-video-link:focus-visible{background:#21583b;color:#fff;outline:2px solid #69dc91;outline-offset:2px}
 #frigoCommon{justify-content:center;padding:8px}#frigoCommon .opt{min-width:0}#wizardFirst{margin-right:auto} .v275-warning{color:#ffe24f;font-weight:700;margin:8px 0}.finish-panel{width:100%;display:flex;flex-direction:column;gap:12px}.finish-panel small{color:var(--muted)}.finish-item{border-bottom:1px solid rgba(255,255,255,.12);padding:10px 0}.finish-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.finish-line .general-choice-group{display:flex;gap:6px}.finish-dim{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:8px}.finish-dim label{display:flex;flex-direction:column;gap:4px}.finish-dim input{width:100%;background:#10182c;color:white;border:1px solid #536281;border-radius:8px;padding:8px}.pose-panel{padding:10px;border:1px solid #536281;border-radius:12px}.pose-error{border-color:#f55;animation:widthPulse .75s 3}.pose-error-msg{display:none}.pose-error .pose-error-msg{display:block;color:#ff6666}.memo-img-modal{width:min(1500px,96vw)}.zoom-controls{display:flex;justify-content:center;gap:8px;margin:6px 0}#zoomViewport{max-height:72vh;overflow:auto;touch-action:pan-x pan-y;cursor:grab}#memoImageView{max-width:none;user-select:none}#notesComplementaires{min-height:90px} .finish-dim .attention{animation:otherPulse .75s 3} .finish-panel .general-choice-group{margin-left:0} @media(max-width:720px){.finish-line .general-choice-group{margin-left:0}.finish-dim{grid-template-columns:1fr}.finish-line .opt{min-width:0}}
 </style>
 </head>
@@ -1119,7 +1121,7 @@ document.addEventListener("DOMContentLoaded", () => {
   <button class="ghost btn-small" id="btnMemo" type="button">Mémo</button>
   <button class="ghost btn-small" id="btnInfoSup" type="button">Info sup</button>
   <button class="ghost btn-small" id="btnMode" type="button">Mode 1 par 1</button>
-  <div class="pill">v2.76</div>
+  <div class="pill">v2.77</div>
   <div class="pill auth-user hidden" id="authUserLabel"></div>
   <button class="ghost btn-small hidden" id="logoutBtn" type="button">Déconnexion</button>
 </div>
@@ -2412,12 +2414,19 @@ document.addEventListener("DOMContentLoaded", () => {
         const infoSupState = {};
         const memoState = {};
 
-        function poseOptions(){return ['Par la gauche','Par la droite','Mur de gauche','Mur de droite','Par la hotte (évac extérieure)','Meuble évier','Alignement îlot avec sol','Par le frigo PL','Par le frigo PL, attention ép. porte','Autre'];}
+        function poseOptions(){return ['Par la gauche','Par la droite','Mur de gauche','Mur de droite','Par l’angle de gauche','Par l’angle de droite','Par la hotte (évac extérieure)','Meuble évier','Alignement îlot avec sol','Par le frigo PL, attention ép. porte','Autre'];}
+        function normalizePoseState(){
+            const p=infoSupState.pose_start;
+            if(!p || !Array.isArray(p.choices)) return;
+            p.choices=[...new Set(p.choices.map(t=>t==='Par le frigo PL'?'Par le frigo PL, attention ép. porte':t))];
+            p.notes=p.choices.length?'DÉBUT DE POSE : '+p.choices.map(t=>t==='Autre'?(p.comment||'').trim():t).filter(Boolean).join(' / '):'';
+        }
         function poseValid(){const p=infoSupState.pose_start;return !!(p?.choices?.length && (!p.choices.includes('Autre')||p.comment?.trim()));}
         function renderPose(list){
+            normalizePoseState();
             const p=infoSupState.pose_start||{choices:[],comment:''};
             const box=document.createElement('div');box.id='poseChoices';box.className='finish-panel pose-panel';
-            box.innerHTML='<b>Par où la pose commence-t-elle ? <span class="memo-red">*</span></b><small>Plusieurs réponses possibles</small>' + poseOptions().map((t,i)=>`<label class="memo-item"><input type="checkbox" data-pose-choice="${i}" ${p.choices.includes(t)?'checked':''}><span>${memoEscapeHtml(t).replace('attention ép. porte','<span class="memo-red">attention ép. porte</span>')}</span></label>`).join('')+'<textarea id="poseOther" placeholder="Préciser le démarrage de la pose" class="'+(p.choices.includes('Autre')?'':'hidden')+'"></textarea><small class="memo-red pose-error-msg">Sélectionner au moins une réponse et préciser « Autre » si choisi.</small>';
+            box.innerHTML='<b>Par où la pose commence-t-elle ? <span class="memo-red">*</span></b><a class="pose-video-link" href="./CBAT-Previsite-animee-V2.mp4" target="_blank" rel="noopener noreferrer">▶ Vidéo — Comment déterminer le départ de pose ?</a><small>Plusieurs réponses possibles</small>' + poseOptions().map((t,i)=>`<label class="memo-item"><input type="checkbox" data-pose-choice="${i}" ${p.choices.includes(t)?'checked':''}><span>${memoEscapeHtml(t).replace('attention ép. porte','<span class="memo-red">attention ép. porte</span>')}</span></label>`).join('')+'<textarea id="poseOther" placeholder="Préciser le démarrage de la pose" class="'+(p.choices.includes('Autre')?'':'hidden')+'"></textarea><small class="memo-red pose-error-msg">Sélectionner au moins une réponse et préciser « Autre » si choisi.</small>';
             const other=box.querySelector('#poseOther');other.value=p.comment||'';
             function savePose(){const choices=[...box.querySelectorAll('[data-pose-choice]:checked')].map(e=>poseOptions()[Number(e.dataset.poseChoice)]);other.classList.toggle('hidden',!choices.includes('Autre'));const comment=other.value.trim();infoSupState.pose_start={choices,comment,exportFlag:'1',notes:choices.length?'DÉBUT DE POSE : '+choices.map(t=>t==='Autre'?comment:t).filter(Boolean).join(' / '):''};infoSupValidated=false;box.classList.remove('pose-error');buildRecap();window.CBAT_CHECKLIST_STORAGE?.save?.();}
             box.addEventListener('change',savePose);other.addEventListener('input',savePose);list.append(box);
@@ -2426,6 +2435,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const cb=document.querySelector('[data-frigo-inversion="1"]');
             if(cb && (payload.infoSupState?.info_sup_102 || Object.entries(payload.fields||{}).some(([k,v])=>k.includes('frigo_libre_inversion')&&v.checked))) cb.checked=true;
             delete infoSupState.info_sup_102;
+            normalizePoseState();
             if(!document.getElementById('coffrage_faces').value) resetFinishDefaults();
             renderMemoItems('memo');
         }
@@ -2788,7 +2798,7 @@ function clearRowAllChoices(row){
 function resetOtherRowInBlock(row){
     if(!row) return;
     const block = row.getAttribute("data-block");
-    if(!block) return;
+    if(!block || block === "courant") return;
     document.querySelectorAll('.row[data-block="' + block + '"]').forEach(r => {
         if(r !== row) clearRowAllChoices(r);
     });
@@ -5474,7 +5484,7 @@ applyAlternatingRows();
 
   function snapshotChecklist(){
     return {
-      version: "2.76",
+      version: "2.77",
       client: cleanName(clientInput?.value),
       savedAt: new Date().toISOString(),
       wizardIndex: (typeof wizardIndex !== "undefined" ? wizardIndex : 0),
@@ -5766,7 +5776,7 @@ applyAlternatingRows();
       const body = {
         fields: {
           schemaVersion: fieldInt(1),
-          formVersion: fieldString(payload.version || "2.76"),
+          formVersion: fieldString(payload.version || "2.77"),
           clientName: fieldString(payload.client || ""),
           clientId: fieldString(r.clientId || ""),
           appointmentId: fieldString(r.appointmentId || ""),
